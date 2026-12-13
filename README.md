@@ -4,6 +4,7 @@ An internal operations system for a fictional air-conditioner servicing company.
 
 ## Demo
 
+- [Open the live application](https://sejuk-sejuk-three.vercel.app/)
 - [Watch the full demo](https://bagus-s3-bucket-01.s3.ap-southeast-2.amazonaws.com/sejuk-sejuk/Demo_Full.mp4)
 - [Watch the mobile demo](https://bagus-s3-bucket-01.s3.ap-southeast-2.amazonaws.com/sejuk-sejuk/Demo_Mobile.mp4)
 
