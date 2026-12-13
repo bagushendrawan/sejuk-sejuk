@@ -17,14 +17,26 @@ export type Version = {
 }
 export type Assignment = {
   technician_id: string
+  technician_name?: string | null
+  branch_name?: string | null
+  branch_latitude?: number | null
+  branch_longitude?: number | null
+  assigned_at?: string
   ended_at: string | null
   accepted_version_id: string | null
   acknowledged_at: string | null
   departed_at: string | null
+  started_at?: string | null
 }
 export type Report = {
   id: string
   order_id: string
+  order_no?: string
+  service_type?: string
+  customer_name?: string
+  manager_remarks?: string | null
+  feedback_score?: number | null
+  feedback_remarks?: string | null
   work_done: string
   extra_charges: number | string
   final_amount: number | string
@@ -59,6 +71,8 @@ export type Named = { id: string; name: string }
 export type Attachment = {
   id: string
   file_name: string
+  mime_type?: string
+  caption?: string | null
   signed_url: string | null
 }
 export type ReviewDetails = {

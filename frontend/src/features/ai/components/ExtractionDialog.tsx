@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { XIcon } from '@phosphor-icons/react'
+import { X as XIcon } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'

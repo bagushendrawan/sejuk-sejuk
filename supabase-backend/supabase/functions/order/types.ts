@@ -3,7 +3,11 @@ import type { Database } from "../_shared/database.ts";
 
 export type OrderRequest = {
     db: Database;
+
     actor: Actor;
+
     input: Record<string, unknown>;
+
     id: string;
+
 };

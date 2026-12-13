@@ -13,10 +13,11 @@ export function Account({
   session: Session
   signOut: () => void
 }) {
-  const profile = useResource<{ user: User; branch: Named; company: Named }>(
-    'auth/me',
-    session.access_token,
-  )
+  const profile = useResource<{
+    user: User
+    branch: Named | null
+    company: Named
+  }>('auth/me', session.access_token)
   return (
     <>
       <div className="page-heading">
@@ -43,10 +44,12 @@ export function Account({
                   <dt>Role</dt>
                   <dd>{profile.data.user.role}</dd>
                 </div>
-                <div>
-                  <dt>Branch</dt>
-                  <dd>{profile.data.branch.name}</dd>
-                </div>
+                {profile.data.branch && (
+                  <div>
+                    <dt>Branch</dt>
+                    <dd>{profile.data.branch.name}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>Company</dt>
                   <dd>{profile.data.company.name}</dd>

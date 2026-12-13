@@ -1,6 +1,6 @@
 # Implementation check
 
-See the [rewrite verification results](../../tasks/baseline.md) for the route inventory and fixture results.
+See the [rewrite verification results](../../features/baseline.md) for the route inventory and fixture results.
 
 ## Hosted verification on December 13, 2026
 

@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { useEffect, useState } from 'react'
 import { WorkflowAlerts } from '../../ai/components/WorkflowSupervisor'
-import { date, money, request } from '../../../services/api'
+import { date, label, money, request } from '../../../services/api'
 import type {
   Card as DashboardCard,
   Performance,
@@ -19,7 +19,7 @@ import {
   message,
 } from '../../../components/common'
 
-type UpcomingJob = { order_no: string; scheduled_at: string; status: string }
+type UpcomingJob = { id: string; order_no: string; scheduled_at: string | null; status: string }
 type DashboardData = { cards: DashboardCard[]; rows?: UpcomingJob[] }
 function range() {
   const today = new Date(Date.now() + 8 * 3600000)
@@ -51,6 +51,11 @@ export function Dashboard({
           kind: string
           label?: string
           status?: string
+          address?: string | null
+          customer_name?: string | null
+          service_type?: string | null
+          scheduled_at?: string | null
+          quoted_price?: number | string | null
         }
       }[]
     }
@@ -129,7 +134,7 @@ export function Dashboard({
                       ? money(card.value)
                       : card.unit === 'minutes'
                         ? Math.round(card.value)
-                        : card.value}
+                        : Number(card.value.toFixed(2))}
                 </strong>
                 <small>
                   {card.unit === 'minutes'
@@ -141,6 +146,38 @@ export function Dashboard({
               </Card>
             ))}
           </div>
+          {!technician && (
+            <Card className="dashboard-panel">
+              <h2>Branches and active orders</h2>
+              <p>Blue markers are branches; red markers are active orders.</p>
+              {geography.loading ? (
+                <Loading>Loading locations…</Loading>
+              ) : geography.error ? (
+                <ErrorText error={geography.error} />
+              ) : (
+                <LocationMap
+                  points={(geography.data?.geojson.features ?? []).map(
+                    (feature) => ({
+                      latitude: feature.geometry.coordinates[1],
+                      longitude: feature.geometry.coordinates[0],
+                      label:
+                        feature.properties.label ??
+                        `Order ${feature.properties.id} · ${feature.properties.status}`,
+                      kind: feature.properties.kind,
+                      details: [
+                        { label: 'Status', value: feature.properties.status ? label(feature.properties.status) : null },
+                        { label: 'Customer', value: feature.properties.customer_name },
+                        { label: 'Service', value: feature.properties.service_type },
+                        { label: 'Address', value: feature.properties.address },
+                        { label: 'Scheduled', value: feature.properties.kind === 'order' ? date(feature.properties.scheduled_at) : null },
+                        { label: 'Quote', value: feature.properties.quoted_price != null ? money(feature.properties.quoted_price) : null },
+                      ].filter((detail): detail is { label: string; value: string } => !!detail.value),
+                    }),
+                  )}
+                />
+              )}
+            </Card>
+          )}
           <div className="dashboard-grid">
             <Card className="dashboard-panel">
               <div className="panel-heading">
@@ -168,6 +205,7 @@ export function Dashboard({
                         <strong>{job.order_no}</strong>{' '}
                         <Status value={job.status} />
                         <p>{date(job.scheduled_at)}</p>
+                        <Button variant="link" onClick={() => onNavigate('jobs', job.id)}>View job →</Button>
                       </li>
                     ))}
                   </ul>
@@ -217,14 +255,14 @@ export function Dashboard({
               )}
             </Card>
             <Card className="dashboard-panel quick-panel">
-              <span className="eyebrow">KEEP THINGS MOVING</span>
+              <span className="eyebrow">{session.user.role === 'admin' ? 'CREATE NEW ORDER' : 'KEEP THINGS MOVING'}</span>
               <h2>
-                {session.user.role === 'manager'
+                {session.user.role === 'admin' ? 'ADD NEW ORDER' : session.user.role === 'manager'
                   ? 'Ready for review'
                   : 'A smoother working day'}
               </h2>
               <p>
-                {session.user.role === 'manager'
+                {session.user.role === 'admin' ? 'Add new customer Order' : session.user.role === 'manager'
                   ? 'Review completed work and keep your team moving.'
                   : 'Find the information you need and take the next step.'}
               </p>
@@ -234,7 +272,7 @@ export function Dashboard({
                 className="full"
                 onClick={() =>
                   onNavigate(
-                    session.user.role === 'manager'
+                    session.user.role === 'admin' ? 'new-order' : session.user.role === 'manager'
                       ? 'reviews'
                       : technician
                         ? 'jobs'
@@ -242,7 +280,7 @@ export function Dashboard({
                   )
                 }
               >
-                {session.user.role === 'manager'
+                {session.user.role === 'admin' ? 'Add new order' : session.user.role === 'manager'
                   ? 'Go to reviews'
                   : technician
                     ? 'Open my jobs'
@@ -253,31 +291,7 @@ export function Dashboard({
           </div>
         </>
       )}
-      {!technician && (
-        <Card className="dashboard-panel">
-          <h2>Branches and active orders</h2>
-          <p>Blue markers are branches; red markers are active orders.</p>
-          {geography.loading ? (
-            <Loading>Loading locations…</Loading>
-          ) : geography.error ? (
-            <ErrorText error={geography.error} />
-          ) : (
-            <LocationMap
-              points={(geography.data?.geojson.features ?? []).map(
-                (feature) => ({
-                  latitude: feature.geometry.coordinates[1],
-                  longitude: feature.geometry.coordinates[0],
-                  label:
-                    feature.properties.label ??
-                    `Order ${feature.properties.id} · ${feature.properties.status}`,
-                  kind: feature.properties.kind,
-                }),
-              )}
-            />
-          )}
-        </Card>
-      )}
-      {!technician && (
+      {session.user.role === 'manager' && (
         <WorkflowAlerts
           token={session.access_token}
           openOrder={(id) => onNavigate('orders', id)}

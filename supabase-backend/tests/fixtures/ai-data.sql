@@ -1,12 +1,15 @@
 insert into company_service.companies values ('SEA', 'Company A'), ('SEB', 'Company B');
 insert into company_service.branches values ('BR-A', 'SEA', 'North', null, null), ('BR-B', 'SEB', 'South', null, null);
-insert into company_service.users values
+insert into company_service.users (id, branch_id, name, role, status, password_hash) values
     ('bala','BR-A','Bala','technician','active',null), ('ali','BR-A','Ali','technician','active',null),
     ('kumar','BR-A','Kumar','technician','active',null), ('ahmad','BR-A','Ahmad','technician','active',null),
     ('lim','BR-A','Lim','technician','active',null), ('zero','BR-A','Zero','technician','inactive',null),
     ('admin-a','BR-A','Admin','admin','active',null), ('manager','BR-A','Manager','manager','active',null),
     ('admin-b','BR-B','Other admin','admin','active','SYNTHETIC_PASSWORD_SENTINEL'),
-    ('tech-b','BR-B','Private technician','technician','active',null);
+    ('tech-b','BR-B','Private technician','technician','active',null),
+    ('mgr-b','BR-B','Other manager','manager','active',null);
+update company_service.users u set company_id = b.company_id from company_service.branches b where b.id = u.branch_id;
+update company_service.users set branch_id = null where role = 'admin';
 insert into company_service.orders
 select id, 'BR-A', order_no, id, 'job_done', t, t
 from (

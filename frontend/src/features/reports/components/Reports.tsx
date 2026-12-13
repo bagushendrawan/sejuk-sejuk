@@ -2,11 +2,9 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field as FormField, FieldLabel } from '@/components/ui/field'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { ArrowLeftIcon, ArrowSquareOutIcon } from '@phosphor-icons/react'
+import { ArrowLeft as ArrowLeftIcon, ExternalLink as ArrowSquareOutIcon, CalendarDays, FileText, MessageSquare, Star, Wrench } from 'lucide-react'
 import { useState } from 'react'
-import { Field, Status } from '../../../components/common'
+import { Empty, Status } from '../../../components/common'
 import {
   Pagination,
   RecordList,
@@ -17,21 +15,15 @@ import { useResource } from '../../../hooks/useResource'
 import { date, money } from '../../../services/api'
 import type { Attachment, Report, Session } from '../../../services/api'
 import { WorkflowReview } from '../../ai/components/WorkflowSupervisor'
+import { DocumentPreview } from '../../../components/DocumentPreview'
 
 type ReportDetail = {
   report: Report
   attachments: Attachment[]
+  payments: { id: string; receipt_signed_url: string | null; receipt_caption: string | null }[]
   reviews: { id: string; status: string; remarks?: string }[]
   summary: { total_paid: number; outstanding: number | null }
 }
-type Feedback = {
-  id: string
-  order_id: string
-  score: number
-  remarks?: string
-  created_at: string
-}
-
 export function Reports({
   session,
   openOrder,
@@ -39,21 +31,13 @@ export function Reports({
   session: Session
   openOrder: (id: string) => void
 }) {
-  const [section, setSection] = useState<'reports' | 'feedback'>('reports')
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<string | null>(null)
   const [allVersions, setAllVersions] = useState(false)
-  const [score, setScore] = useState('')
   const token = session.access_token
   const reports = useResource<{ reports: Report[]; meta: PageMeta }>(
-    section === 'reports' && !selected
+    !selected
       ? 'report?page=' + page + '&latest_only=' + !allVersions
-      : null,
-    token,
-  )
-  const feedback = useResource<{ feedback: Feedback[]; meta: PageMeta }>(
-    section === 'feedback'
-      ? 'review/feedback?page=' + page + (score ? '&score=' + score : '')
       : null,
     token,
   )
@@ -64,21 +48,8 @@ export function Reports({
   return (
     <>
       <div className="page-heading">
-        <h1>Reports</h1>
+        <div className="reference-heading"><span className="reference-heading-icon"><FileText aria-hidden="true" /></span><div><h1>Reports</h1><p>View manager remarks and customer feedback for your completed service jobs.</p></div></div>
       </div>
-      <Tabs
-        value={section}
-        onValueChange={(value) => {
-          setSection(value as typeof section)
-          setSelected(null)
-          setPage(1)
-        }}
-      >
-        <TabsList className="section-tabs" aria-label="Report sections">
-          <TabsTrigger value="reports">Service reports</TabsTrigger>
-          <TabsTrigger value="feedback">Customer feedback</TabsTrigger>
-        </TabsList>
-        <TabsContent value="reports">
           {selected ? (
             <>
               <Button
@@ -138,16 +109,22 @@ export function Reports({
                         render={(file) => (
                           <li key={file.id}>
                             {file.signed_url ? (
-                              <a
-                                href={file.signed_url}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                {file.file_name} ↗
-                              </a>
+                              <div className="document-thumbnail"><DocumentPreview url={file.signed_url} name={file.file_name} mimeType={file.mime_type} /></div>
                             ) : (
                               file.file_name
                             )}
+                            {file.caption && <p>{file.caption}</p>}
+                          </li>
+                        )}
+                      />
+                      <h3>Payment receipts</h3>
+                      <RecordList
+                        rows={detail.data.payments.filter((payment) => payment.receipt_signed_url)}
+                        title="No payment receipts"
+                        render={(payment) => (
+                          <li key={payment.id}>
+                            {payment.receipt_signed_url && <div className="document-thumbnail"><DocumentPreview url={payment.receipt_signed_url} name="receipt" /></div>}
+                            {payment.receipt_caption && <p>{payment.receipt_caption}</p>}
                           </li>
                         )}
                       />
@@ -196,28 +173,15 @@ export function Reports({
               </FormField>
               <Resource {...reports}>
                 {reports.data && (
-                  <RecordList
-                    rows={reports.data.reports}
-                    title="No service reports"
-                    render={(report) => (
-                      <li key={report.id}>
-                        <Button
-                          variant="ghost"
-                          className="order-row"
-                          onClick={() => setSelected(report.id)}
-                        >
-                          <span className="row-main">
-                            <strong>{report.technician_name}</strong>
-                            <span className="row-sub">
-                              Order {report.order_id} ·{' '}
-                              {date(report.submitted_at)}
-                            </span>
-                          </span>
-                          <span>{money(report.final_amount)}</span>
-                        </Button>
-                      </li>
-                    )}
-                  />
+                  reports.data.reports.length ? <div className="reference-table">
+                    <div className="reference-table-head report-table-grid"><span>Order details</span><span>Manager remarks</span><span>Customer feedback</span><span /></div>
+                    {reports.data.reports.map((report) => <div className="reference-table-row report-table-grid" key={report.id}>
+                      <div className="reference-order"><span className="row-icon"><Wrench aria-hidden="true" /></span><span><strong>{report.order_no ?? `Order ${report.order_id}`}</strong><small>{report.service_type ?? 'Service'} · {report.customer_name ?? report.technician_name}</small><small><CalendarDays size={14} aria-hidden="true" /> {date(report.submitted_at)}</small></span></div>
+                      <div className="reference-note"><MessageSquare size={17} aria-hidden="true" /> {report.manager_remarks || 'No manager remarks yet.'}</div>
+                      <div className="reference-feedback">{report.feedback_score ? <><span className="reference-stars" aria-label={`${report.feedback_score} out of 5 stars`}>{Array.from({ length: 5 }, (_, index) => <Star key={index} size={17} fill={index < report.feedback_score! ? 'currentColor' : 'none'} aria-hidden="true" />)} <span>{report.feedback_score}/5</span></span><p>{report.feedback_remarks || 'No written feedback.'}</p></> : 'No feedback yet.'}</div>
+                      <Button variant="outline" onClick={() => setSelected(report.id)}>View report <ArrowSquareOutIcon aria-hidden="true" /></Button>
+                    </div>)}
+                  </div> : <Empty title="No service reports">There are no records to display.</Empty>
                 )}
                 {reports.data && (
                   <Pagination meta={reports.data.meta} onPage={setPage} />
@@ -225,50 +189,6 @@ export function Reports({
               </Resource>
             </>
           )}
-        </TabsContent>
-        <TabsContent value="feedback">
-          <Field label="Filter by score">
-            <NativeSelect
-              value={score}
-              onChange={(event) => {
-                setScore(event.target.value)
-                setPage(1)
-              }}
-            >
-              <NativeSelectOption value="">All scores</NativeSelectOption>
-              {[5, 4, 3, 2, 1].map((value) => (
-                <NativeSelectOption key={value} value={value}>
-                  {value}/5
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Resource {...feedback}>
-            {feedback.data && (
-              <RecordList
-                rows={feedback.data.feedback}
-                title="No customer feedback"
-                render={(item) => (
-                  <li key={item.id}>
-                    <strong>{item.score}/5</strong>
-                    <p>{item.remarks}</p>
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      onClick={() => openOrder(item.order_id)}
-                    >
-                      View order {item.order_id}
-                    </Button>
-                  </li>
-                )}
-              />
-            )}
-            {feedback.data && (
-              <Pagination meta={feedback.data.meta} onPage={setPage} />
-            )}
-          </Resource>
-        </TabsContent>
-      </Tabs>
     </>
   )
 }

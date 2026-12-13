@@ -1,6 +1,6 @@
 import { cloneElement, useId } from 'react'
 import type { ReactElement, ReactNode } from 'react'
-import { TrayIcon } from '@phosphor-icons/react'
+import { Inbox as TrayIcon, CirclePlus, UserCheck, Wrench, CheckCircle2, BadgeCheck, LockKeyhole, Clock, CircleX } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -18,8 +18,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { label } from '../../services/api'
 
 export function Status({ value }: { value: string }) {
+  const Icon = ({ new: CirclePlus, assigned: UserCheck, in_progress: Wrench, job_done: CheckCircle2, reviewed: BadgeCheck, closed: LockKeyhole, postponed: Clock, cancelled: CircleX } as Partial<Record<string, typeof CirclePlus>>)[value]
   return (
     <Badge variant="secondary" className={`status-${value}`}>
+      {Icon && <Icon size={14} aria-hidden="true" />}
       {label(value)}
     </Badge>
   )

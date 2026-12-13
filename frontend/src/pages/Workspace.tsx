@@ -8,16 +8,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
-import {
-  ChartLineUpIcon,
-  ClipboardTextIcon,
-  FileTextIcon,
-  GaugeIcon,
-  GearSixIcon,
-  SignOutIcon,
-  UserCircleIcon,
-  SealCheckIcon,
-} from '@phosphor-icons/react'
+import { ChartNoAxesCombined, ClipboardList, FileText, Gauge, Settings, LogOut, CircleUserRound, MessageSquareCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Account } from '../features/auth/components/Account'
 import { AIChatbot } from '../features/ai/components/AIChatbot'
@@ -45,10 +36,12 @@ function storedSession(): Session | null {
 export function Workspace({
   view: requestedView,
   orderId,
+  createOrder,
   onNavigate,
 }: {
   view?: string
   orderId?: string
+  createOrder?: boolean
   onNavigate: (view: string, orderId?: string) => void
 }) {
   const [session, setSession] = useState<Session | null>(storedSession)
@@ -76,23 +69,25 @@ export function Workspace({
   if (!session) return <Login onLogin={setSession} />
   const tech = session.user.role === 'technician'
   const nav = [
-    { id: 'overview', icon: GaugeIcon, label: 'Overview' },
+    { id: 'overview', icon: Gauge, label: 'Overview' },
     {
       id: tech ? 'jobs' : 'orders',
-      icon: ClipboardTextIcon,
+      icon: ClipboardList,
       label: tech ? 'My jobs' : 'Orders',
     },
     ...(session.user.role === 'manager'
-      ? [{ id: 'reviews', icon: SealCheckIcon, label: 'Reviews' }]
+      ? [{ id: 'reviews', icon: MessageSquareCheck, label: 'Reviews' }]
       : []),
-    { id: 'reports', icon: FileTextIcon, label: 'Reports' },
-    ...(!tech
-      ? [
-          { id: 'operations', icon: GearSixIcon, label: 'Operations' },
-          { id: 'analytics', icon: ChartLineUpIcon, label: 'Analytics' },
-        ]
+    ...(session.user.role !== 'admin'
+      ? [{ id: 'reports', icon: FileText, label: 'Reports' }]
       : []),
-    { id: 'account', icon: UserCircleIcon, label: 'Account' },
+    ...(session.user.role === 'admin'
+      ? [{ id: 'operations', icon: Settings, label: 'Operations' }]
+      : []),
+    ...(session.user.role === 'manager'
+      ? [{ id: 'analytics', icon: ChartNoAxesCombined, label: 'Analytics' }]
+      : []),
+    { id: 'account', icon: CircleUserRound, label: 'Account' },
   ]
   const view = nav.some((item) => item.id === requestedView)
     ? requestedView
@@ -102,13 +97,7 @@ export function Workspace({
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-mark">✳</span>
-          <span>
-            sejuk<span className="brand-light">sejuk</span>
-            <small>SERVICE OPERATIONS</small>
-          </span>
-        </div>
+        <div className="brand-logo" role="img" aria-label="Sejuk Sejuk Service Operations" />
         <nav className="nav" aria-label="Main navigation">
           {nav.map((item) => (
             <Button
@@ -139,7 +128,7 @@ export function Workspace({
               aria-label="Sign out"
               title="Sign out"
             >
-              <SignOutIcon aria-hidden="true" />
+              <LogOut aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -189,6 +178,7 @@ export function Workspace({
             <Orders
               session={session}
               selected={orderId}
+              createOrder={createOrder}
               onSelect={(id) => onNavigate(ordersView, id)}
             />
           )}

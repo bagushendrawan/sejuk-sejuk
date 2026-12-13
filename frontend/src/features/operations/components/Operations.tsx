@@ -21,7 +21,11 @@ import { useResource } from '../../../hooks/useResource'
 import { date, label, request } from '../../../services/api'
 import type { Named, Session, User } from '../../../services/api'
 
-type Person = User & { phone?: string; status: string; branch_id: string }
+type Person = User & {
+  phone?: string
+  status: string
+  branch_id: string | null
+}
 type Place = Named & {
   address: string
   state?: string
@@ -34,7 +38,7 @@ type Company = Named & { description?: string }
 type Log = {
   id: string
   action: string
-  actor_id: string
+  actor_name: string | null
   entity_type: string
   entity_id: string
   order_id?: string
@@ -62,13 +66,19 @@ const roles = ['admin', 'manager', 'technician']
 function BranchSelect({
   branches,
   value,
+  required = true,
 }: {
   branches: Named[]
-  value?: string
+  value?: string | null
+  required?: boolean
 }) {
   return (
     <Field label="Branch">
-      <NativeSelect name="branch_id" defaultValue={value ?? ''} required>
+      <NativeSelect
+        name="branch_id"
+        defaultValue={value ?? ''}
+        required={required}
+      >
         <NativeSelectOption value="" disabled>
           Select a branch
         </NativeSelectOption>
@@ -82,10 +92,20 @@ function BranchSelect({
   )
 }
 
-function RoleSelect({ value = 'technician' }: { value?: string }) {
+function RoleSelect({
+  value = 'technician',
+  onChange,
+}: {
+  value?: string
+  onChange?: (role: string) => void
+}) {
   return (
     <Field label="Role">
-      <NativeSelect name="role" defaultValue={value}>
+      <NativeSelect
+        name="role"
+        defaultValue={value}
+        onChange={(event) => onChange?.(event.target.value)}
+      >
         {roles.map((role) => (
           <NativeSelectOption key={role} value={role}>
             {label(role)}
@@ -100,6 +120,7 @@ export function Operations({ session }: { session: Session }) {
   const [section, setSection] = useState<Section>('technicians')
   const [selected, setSelected] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  const [newUserRole, setNewUserRole] = useState('technician')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const token = session.access_token
@@ -172,7 +193,11 @@ export function Operations({ session }: { session: Session }) {
   return (
     <>
       <div className="page-heading">
-        <h1>Operations</h1>
+        <div>
+          <span className="eyebrow">SERVICE OPERATIONS</span>
+          <h1>Operations</h1>
+          <p>Manage your people, branches and business records.</p>
+        </div>
       </div>
       <Tabs
         value={section}
@@ -193,7 +218,7 @@ export function Operations({ session }: { session: Session }) {
               </TabsTrigger>
             ))}
         </TabsList>
-        <TabsContent value={section}>
+        <TabsContent value={section} className="operations-content">
           <div className="section-heading">
             <h2>{labels[section]}</h2>
             {showCreate && !creating && (
@@ -257,7 +282,8 @@ export function Operations({ session }: { session: Session }) {
                               {date(item.created_at)} · {item.entity_type}
                             </p>
                             <p>
-                              Actor {item.actor_id} · Record {item.entity_id}
+                              Actor {item.actor_name ?? 'Unknown actor'} ·
+                              Record {item.entity_id}
                             </p>
                           </>
                         ) : (
@@ -360,7 +386,9 @@ export function Operations({ session }: { session: Session }) {
                 <ActionForm
                   title={creating ? 'New user' : 'Edit user'}
                   submitDisabled={
-                    creating && (branches.loading || !activeBranches.length)
+                    creating &&
+                    newUserRole !== 'admin' &&
+                    (branches.loading || !activeBranches.length)
                   }
                   onSubmit={(form) =>
                     save(
@@ -391,10 +419,15 @@ export function Operations({ session }: { session: Session }) {
                   />
                   {creating && (
                     <>
-                      <RoleSelect />
-                      <Resource {...branches}>
-                        <BranchSelect branches={activeBranches} />
-                      </Resource>
+                      <RoleSelect
+                        value={newUserRole}
+                        onChange={setNewUserRole}
+                      />
+                      {newUserRole !== 'admin' && (
+                        <Resource {...branches}>
+                          <BranchSelect branches={activeBranches} />
+                        </Resource>
+                      )}
                       <TextInput
                         name="password"
                         label="Temporary password"
@@ -440,6 +473,18 @@ export function Operations({ session }: { session: Session }) {
                     }
                   >
                     <RoleSelect value={person.role} />
+                    {person.role === 'admin' && (
+                      <Resource {...branches}>
+                        <BranchSelect
+                          branches={activeBranches}
+                          required={false}
+                        />
+                        <p>
+                          Choose a branch when changing an admin to another
+                          role.
+                        </p>
+                      </Resource>
+                    )}
                     {reason}
                   </ActionForm>
                   <ActionForm
@@ -462,30 +507,6 @@ export function Operations({ session }: { session: Session }) {
                     />
                   </ActionForm>
                 </>
-              )}
-              {person?.role === 'technician' && (
-                <ActionForm
-                  key={person.branch_id}
-                  title="Transfer technician"
-                  submitDisabled={branches.loading || !activeBranches.length}
-                  onSubmit={(form) =>
-                    save(
-                      'admin/technicians/' +
-                        encodeURIComponent(person.id) +
-                        '/transfer',
-                      'POST',
-                      Object.fromEntries(form),
-                    )
-                  }
-                >
-                  <Resource {...branches}>
-                    <BranchSelect
-                      branches={activeBranches}
-                      value={person.branch_id}
-                    />
-                  </Resource>
-                  {reason}
-                </ActionForm>
               )}
               {section === 'branches' && (creating || place) && (
                 <ActionForm

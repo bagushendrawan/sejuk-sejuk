@@ -8,7 +8,7 @@ create table company_service.branches (
 );
 create table company_service.users (
     id varchar(8) primary key, branch_id varchar(8) references company_service.branches,
-    name text, role text, status text, password_hash text
+    name text, role text, status text, password_hash text, company_id varchar(8) references company_service.companies
 );
 create table company_service.orders (
     id varchar(8) primary key, branch_id varchar(8) references company_service.branches,

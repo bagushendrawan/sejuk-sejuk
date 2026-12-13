@@ -1,13 +1,6 @@
 import { Button } from '@/components/ui/button'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  ArrowUpIcon,
-  ChatCircleTextIcon,
-  SparkleIcon,
-  TrashIcon,
-  XIcon,
-} from '@phosphor-icons/react'
+import { ArrowUp as ArrowUpIcon, MessageCircle as ChatCircleTextIcon, Sparkles as SparkleIcon, Trash2 as TrashIcon, X as XIcon } from 'lucide-react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -17,7 +10,6 @@ import { ApiError, request } from '../../../services/api'
 import type { User } from '../../../services/api'
 
 type Turn = { question: string; answer: string }
-type Mode = 'assistant' | 'insight'
 
 export function AIChatbot({
   token,
@@ -26,7 +18,6 @@ export function AIChatbot({
   token: string
   signOut: () => void
 }) {
-  const [mode, setMode] = useState<Mode>('assistant')
   const [question, setQuestion] = useState('')
   const [turns, setTurns] = useState<Turn[]>([])
   const [error, setError] = useState('')
@@ -104,9 +95,8 @@ export function AIChatbot({
     setBusy(true)
     setError('')
     try {
-      const path = mode === 'assistant' ? 'assistant/chat' : 'insight/analyze'
       const { answer } = await request<{ answer: string }>(
-        'ai/' + path,
+        'ai/insight/analyze',
         token,
         {
           method: 'POST',
@@ -151,13 +141,13 @@ export function AIChatbot({
         <div className="grid gap-3 p-4">
           <div className="flex items-center justify-between gap-2">
             <h2 id={title} className="text-base font-semibold">
-              Operations assistant
+              Operational insight
             </h2>
             <Button
               type="button"
               size="icon"
               variant="ghost"
-              aria-label="Close assistant"
+              aria-label="Close operational insight"
               onClick={() => panel.current?.close()}
             >
               <XIcon aria-hidden="true" />
@@ -188,7 +178,7 @@ export function AIChatbot({
                     </div>
                     <div className="chat-answer">
                       <span>
-                        <SparkleIcon aria-hidden="true" /> Operations assistant
+                        <SparkleIcon aria-hidden="true" /> Operational insight
                       </span>
                       <div className="chat-markdown">
                         <Markdown remarkPlugins={[remarkGfm]}>
@@ -206,7 +196,7 @@ export function AIChatbot({
                     </div>
                     <div className="chat-answer" role="status">
                       <span>
-                        <SparkleIcon aria-hidden="true" /> Operations assistant
+                        <SparkleIcon aria-hidden="true" /> Operational insight
                       </span>
                       <p>Looking up data…</p>
                     </div>
@@ -217,26 +207,6 @@ export function AIChatbot({
                 onSubmit={(event) => void submit(event)}
                 className="grid gap-2"
               >
-                <Field label="Mode">
-                  <NativeSelect
-                    value={mode}
-                    onChange={(event) =>
-                      setMode(
-                        event.target.value === 'insight'
-                          ? 'insight'
-                          : 'assistant',
-                      )
-                    }
-                    disabled={busy}
-                  >
-                    <NativeSelectOption value="assistant">
-                      Assistant
-                    </NativeSelectOption>
-                    <NativeSelectOption value="insight">
-                      Operational insight
-                    </NativeSelectOption>
-                  </NativeSelect>
-                </Field>
                 <Field label="Question">
                   <Textarea
                     value={question}

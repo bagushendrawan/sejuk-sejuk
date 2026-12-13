@@ -16,6 +16,7 @@ import {
 import { label, request } from '../../../services/api'
 import { receiptTypes } from '../../reports/components/Attachments'
 import { ExtractionDialog } from './ExtractionDialog'
+import { DocumentPreview } from '../../../components/DocumentPreview'
 
 type ReceiptFields = {
   payment_method: string | null
@@ -45,6 +46,7 @@ export function ReceiptReview({
   token,
   paymentId,
   receiptUrl,
+  receiptCaption,
   canUpload,
   canCorrect,
   onCorrected,
@@ -52,12 +54,14 @@ export function ReceiptReview({
   token: string
   paymentId: string
   receiptUrl: string | null
+  receiptCaption?: string | null
   canUpload: boolean
   canCorrect: boolean
   onCorrected: () => Promise<void>
 }) {
   const [extraction, setExtraction] = useState<Extraction>()
   const [previewUrl, setPreviewUrl] = useState(receiptUrl)
+  const [caption, setCaption] = useState(receiptCaption)
   const [busy, setBusy] = useState(false)
   const [extracting, setExtracting] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -94,6 +98,7 @@ export function ReceiptReview({
       { method: 'POST', body: form },
     )
     setPreviewUrl(receipt.receipt_signed_url)
+    setCaption(String(form.get('caption') ?? '').trim())
     setExtraction(undefined)
     void extract()
   }
@@ -141,10 +146,9 @@ export function ReceiptReview({
   return (
     <div className="mt-3 grid gap-2">
       {previewUrl && (
-        <a href={previewUrl} target="_blank" rel="noreferrer">
-          View receipt ↗
-        </a>
+        <DocumentPreview url={previewUrl} name="receipt" />
       )}
+      {caption && <p>{caption}</p>}
       {previewUrl &&
         (!extraction ||
           ['processing', 'rejected'].includes(extraction.status)) && (
@@ -209,11 +213,7 @@ export function ReceiptReview({
                 {label(document.document_type)} · Compare with the original
                 receipt before confirming.
               </p>
-              {previewUrl && (
-                <a href={previewUrl} target="_blank" rel="noreferrer">
-                  View receipt ↗
-                </a>
-              )}
+              {previewUrl && <DocumentPreview url={previewUrl} name="receipt" />}
               {!isReceipt && (
                 <Notice>
                   Payment fields are unavailable for this document type.
@@ -284,13 +284,13 @@ export function ReceiptReview({
           </>
         )}
       </ExtractionDialog>
-      {canUpload && (
+      {canUpload && !previewUrl && (
         <Collapsible>
           <CollapsibleTrigger
             className="disclosure-trigger"
             render={<Button variant="ghost" />}
           >
-            {previewUrl ? 'Replace receipt' : 'Upload receipt'}
+            Upload receipt
           </CollapsibleTrigger>
           <CollapsibleContent>
             <ActionForm
@@ -301,6 +301,9 @@ export function ReceiptReview({
             >
               <Field label="Receipt photo or PDF">
                 <Input type="file" name="file" accept={receiptTypes} required />
+              </Field>
+              <Field label="Caption (optional)">
+                <Input name="caption" maxLength={500} />
               </Field>
             </ActionForm>
           </CollapsibleContent>

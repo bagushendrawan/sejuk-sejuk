@@ -17,6 +17,7 @@ import {
 import type { PageMeta } from '../../../components/common/Resource'
 import { ReceiptReview } from '../../ai/components/ReceiptReview'
 import { WorkflowReview } from '../../ai/components/WorkflowSupervisor'
+import { DocumentPreview } from '../../../components/DocumentPreview'
 import { useResource } from '../../../hooks/useResource'
 import { date, label, money, request } from '../../../services/api'
 import type {
@@ -34,6 +35,7 @@ type Payment = {
   received_by: string
   created_at: string
   receipt_signed_url: string | null
+  receipt_caption?: string | null
 }
 type Feedback = {
   id: string
@@ -122,6 +124,7 @@ function Payments({
                       token={token}
                       paymentId={payment.id}
                       receiptUrl={payment.receipt_signed_url}
+                      receiptCaption={payment.receipt_caption}
                       canUpload={canEdit}
                       canCorrect={canEdit && session.user.role === 'admin'}
                       onCorrected={async () => {
@@ -131,13 +134,10 @@ function Payments({
                     />
                   ) : (
                     payment.receipt_signed_url && (
-                      <a
-                        href={payment.receipt_signed_url}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        View receipt ↗
-                      </a>
+                      <>
+                        <DocumentPreview url={payment.receipt_signed_url} name="receipt" />
+                        {payment.receipt_caption && <p>{payment.receipt_caption}</p>}
+                      </>
                     )
                   )}
                   {canEdit && session.user.role === 'admin' && (
@@ -220,7 +220,7 @@ function OrderHistory({ id, session }: { id: string; session: Session }) {
     })[]
   }>(path + '/versions', token)
   const reports = useResource<{ versions: Report[] }>(
-    'report/' + path + '/history',
+    session.user.role === 'admin' ? null : 'report/' + path + '/history',
     token,
   )
   const reviews = useResource<{ reviews: Review[] }>(
@@ -266,25 +266,27 @@ function OrderHistory({ id, session }: { id: string; session: Session }) {
           />
         </Resource>
       </section>
-      <section>
-        <h3>Report versions</h3>
-        <Resource {...reports}>
-          <RecordList
-            rows={reports.data?.versions ?? []}
-            title="No report history"
-            render={(report) => (
-              <li key={report.id}>
-                <strong>
-                  Version {report.version} · {report.technician_name}
-                </strong>
-                <p>
-                  {report.work_done} · {money(report.final_amount)}
-                </p>
-              </li>
-            )}
-          />
-        </Resource>
-      </section>
+      {session.user.role !== 'admin' && (
+        <section>
+          <h3>Report versions</h3>
+          <Resource {...reports}>
+            <RecordList
+              rows={reports.data?.versions ?? []}
+              title="No report history"
+              render={(report) => (
+                <li key={report.id}>
+                  <strong>
+                    Version {report.version} · {report.technician_name}
+                  </strong>
+                  <p>
+                    {report.work_done} · {money(report.final_amount)}
+                  </p>
+                </li>
+              )}
+            />
+          </Resource>
+        </section>
+      )}
       <section>
         <h3>Review decisions</h3>
         <Resource {...reviews}>
@@ -325,50 +327,7 @@ function CustomerFeedback({
           <strong>{current.score}/5</strong> {current.remarks}
         </p>
       )}
-      {session.user.role === 'admin' ? (
-        <ActionForm
-          title={
-            current ? 'Update customer feedback' : 'Record customer feedback'
-          }
-          key={current?.id ?? 'new'}
-          onSubmit={async (form) => {
-            await request(
-              'review/order/' + id + '/feedback',
-              session.access_token,
-              {
-                method: current ? 'PATCH' : 'POST',
-                body: {
-                  ...Object.fromEntries(form),
-                  score: Number(form.get('score')),
-                },
-              },
-            )
-            feedback.reload()
-          }}
-        >
-          <Field label="Customer score">
-            <Input
-              name="score"
-              type="number"
-              min="1"
-              max="5"
-              step="1"
-              defaultValue={current?.score}
-              required
-            />
-          </Field>
-          <TextInput
-            name="remarks"
-            label="Customer comments"
-            value={current?.remarks}
-          />
-          {current && (
-            <TextInput name="reason" label="Reason for editing" required />
-          )}
-        </ActionForm>
-      ) : (
-        !current && <p>No customer feedback has been recorded.</p>
-      )}
+      {!current && <p>No customer feedback has been recorded.</p>}
     </Resource>
   )
 }
@@ -387,6 +346,7 @@ export function OrderRecords({
     payments: false,
     feedback: false,
   })
+  const [shareError, setShareError] = useState('')
   const finished = ['job_done', 'reviewed', 'closed'].includes(
     data.order.status,
   )
@@ -398,37 +358,31 @@ export function OrderRecords({
       : phone
   const names = data.report?.technician_name
   const completed = data.order.completed_at
-  const whatsapp =
-    finished && names && completed && /^[1-9]\d{7,14}$/.test(international)
-      ? 'https://wa.me/' +
-        international +
-        '?text=' +
-        encodeURIComponent(
-          'Hi ' +
-            data.current_version.customer_name +
-            ', job ' +
-            (data.order.order_no ?? data.order.id) +
-            ' was completed by ' +
-            names +
-            ' at ' +
-            date(completed) +
-            '. Please let us know how we did. Thank you!',
-        )
-      : null
+  const whatsapp = finished && names && completed && ['reviewed', 'closed'].includes(data.order.status) && /^[1-9]\d{7,14}$/.test(international)
   return (
     <div className="detail-side records">
-      {whatsapp && (
+      {whatsapp && session.user.role === 'manager' && (
         <div>
           <Button
-            variant="outline"
-            nativeButton={false}
-            render={<a href={whatsapp} target="_blank" rel="noreferrer" />}
+            variant="default"
+            onClick={async () => {
+              const tab = window.open('', '_blank')
+              try {
+                setShareError('')
+                const { token } = await request<{ token: string }>(`review/order/${encodeURIComponent(data.order.id)}/feedback-link`, session.access_token, { method: 'POST', body: {} })
+                const link = `${window.location.origin}/feedback#${encodeURIComponent(token)}`
+                const text = `Hi ${data.current_version.customer_name}, job ${data.order.order_no ?? data.order.id} was completed by ${names} at ${date(completed)}. Please rate your service: ${link} Thank you!`
+                if (tab) { tab.opener = null; tab.location.href = `https://wa.me/${international}?text=${encodeURIComponent(text)}` }
+                else setShareError('Please allow pop-ups to open WhatsApp.')
+              } catch { tab?.close(); setShareError('Could not create the feedback link. Please try again.') }
+            }}
           >
             Share completion on WhatsApp ↗
           </Button>
+          {shareError && <p role="alert">{shareError}</p>}
         </div>
       )}
-      {data.report && (
+      {(data.report || data.payment_summary.outstanding != null) && (
         <Collapsible
           className="expandable"
           render={<Card />}
@@ -459,7 +413,7 @@ export function OrderRecords({
           </CollapsibleContent>
         </Collapsible>
       )}
-      {finished && data.report && session.user.role !== 'technician' && (
+      {finished && data.report && session.user.role === 'manager' && (
         <WorkflowReview
           key={data.order.id}
           token={session.access_token}

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Building2, MapPin } from 'lucide-react'
 import {
-  CircleMarker,
   MapContainer,
+  Marker,
   Polyline,
   Popup,
   TileLayer,
@@ -9,6 +11,7 @@ import {
   useMapEvents,
 } from 'react-leaflet'
 import type { LatLngExpression } from 'leaflet'
+import { divIcon } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,6 +22,7 @@ type Point = {
   longitude: number
   label: string
   kind?: string
+  details?: { label: string; value: string }[]
 }
 const center: [number, number] = [3.139, 101.6869]
 
@@ -60,6 +64,45 @@ function Pick({ onPick }: { onPick?: (lat: number, lng: number) => void }) {
   useMapEvents({ click: (e) => onPick?.(e.latlng.lat, e.latlng.lng) })
   return null
 }
+function MapMarkers({ points }: { points: Point[] }) {
+  const map = useMap()
+  const [zoom, setZoom] = useState(map.getZoom())
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
+  const size = Math.max(15, Math.min(38, 15 + (zoom - 6) * 3))
+  return points.map((point, index) => (
+    <Marker
+      key={`${point.latitude}-${point.longitude}-${index}`}
+      position={[point.latitude, point.longitude]}
+      title={point.label}
+      icon={divIcon({
+        className: `map-pin ${point.kind === 'branch' ? 'map-branch-marker' : 'map-order-marker'}`,
+        html: renderToStaticMarkup(
+          point.kind === 'branch' ? (
+            <Building2 size={size * 0.55} />
+          ) : (
+            <MapPin size={size * 0.55} />
+          ),
+        ),
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
+      })}
+    >
+      <Popup className="map-popup" minWidth={240} maxWidth={300}>
+        <strong className="map-popup-title">{point.label}</strong>
+        {!!point.details?.length && (
+          <dl className="map-popup-details">
+            {point.details.map((detail) => (
+              <div key={detail.label}>
+                <dt>{detail.label}</dt>
+                <dd>{detail.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </Popup>
+    </Marker>
+  ))
+}
 export function LocationMap({
   points,
   onPick,
@@ -72,9 +115,11 @@ export function LocationMap({
   const [path, setPath] = useState<LatLngExpression[]>([])
   const [routeError, setRouteError] = useState('')
   const [routeLoading, setRouteLoading] = useState(false)
+  const [distance, setDistance] = useState<number | null>(null)
   const locations = JSON.stringify(points)
   useEffect(() => {
     setPath([])
+    setDistance(null)
     setRouteError('')
     if (!route || points.length !== 2) {
       setRouteLoading(false)
@@ -93,6 +138,7 @@ export function LocationMap({
       .then((data) => {
         if (!active) return
         if (!data.routes?.[0]) throw new Error()
+        setDistance(data.routes[0].distance / 1000)
         setPath(
           data.routes[0].geometry.coordinates.map(
             ([lng, lat]: [number, number]) => [lat, lng],
@@ -118,7 +164,8 @@ export function LocationMap({
         center={center}
         zoom={6}
         style={{ height: 320, width: '100%', zIndex: 0 }}
-        scrollWheelZoom={false}
+        scrollWheelZoom
+        touchZoom
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -127,19 +174,21 @@ export function LocationMap({
         <Fit points={points} />
         {!onPick && <Recenter points={points} />}
         <Pick onPick={onPick} />
-        {points.map((p, i) => (
-          <CircleMarker
-            key={`${p.latitude}-${p.longitude}-${i}`}
-            center={[p.latitude, p.longitude]}
-            radius={8}
-            pathOptions={{ color: p.kind === 'branch' ? '#2563eb' : '#dc2626' }}
-          >
-            <Popup>{p.label}</Popup>
-          </CircleMarker>
-        ))}
-        {path.length > 0 && <Polyline positions={path} />}
+        <MapMarkers points={points} />
+        {path.length > 0 && (
+          <Polyline
+            positions={path}
+            pathOptions={{
+              color: '#2563eb',
+              opacity: 1,
+              dashArray: '10 12',
+              className: 'map-route',
+            }}
+          />
+        )}
       </MapContainer>
       {routeLoading && <p role="status">Loading route…</p>}
+      {distance != null && <p>Driving distance: {distance.toFixed(1)} km</p>}
       {routeError && <p role="status">{routeError}</p>}
     </>
   )
@@ -148,10 +197,12 @@ export function LocationPicker({
   latitude,
   longitude,
   addressField,
+  required = false,
 }: {
   latitude?: number | null
   longitude?: number | null
   addressField?: string
+  required?: boolean
 }) {
   const [lat, setLat] = useState(latitude == null ? '' : String(latitude))
   const [lng, setLng] = useState(longitude == null ? '' : String(longitude))
@@ -196,7 +247,7 @@ export function LocationPicker({
     }
   }
   return (
-    <div className="wide">
+    <div className="wide location-picker">
       <Field label="Search for a location">
         <Input
           value={query}
@@ -204,48 +255,56 @@ export function LocationPicker({
           placeholder="Address or place"
         />
       </Field>
-      <Button type="button" variant="outline" onClick={() => void search()}>
-        Search map
-      </Button>
-      {addressField && (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={(event) => {
-            const field =
-              event.currentTarget.form?.elements.namedItem(addressField)
-            const address =
-              field instanceof HTMLInputElement ||
-              field instanceof HTMLTextAreaElement
-                ? field.value
-                : ''
-            setQuery(address)
-            void search(address)
-          }}
-        >
-          Suggest location from service address
+      <div className="location-search-actions">
+        <Button type="button" variant="outline" onClick={() => void search()}>
+          Search map
         </Button>
-      )}
+        {addressField && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={(event) => {
+              const field =
+                event.currentTarget.form?.elements.namedItem(addressField)
+              const address =
+                field instanceof HTMLInputElement ||
+                field instanceof HTMLTextAreaElement
+                  ? field.value
+                  : ''
+              setQuery(address)
+              void search(address)
+            }}
+          >
+            Suggest location from service address
+          </Button>
+        )}
+      </div>
       {error && <p role="status">{error}</p>}
       {results.length > 0 && (
-        <ul>
-          {results.map((result) => (
-            <li key={`${result.lat}-${result.lon}`}>
-              <button
-                type="button"
-                onClick={() => {
-                  setLat(result.lat)
-                  setLng(result.lon)
-                  setResults([])
-                }}
-              >
-                {result.display_name}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="location-search-results">
+          <p>Search results</p>
+          <ul>
+            {results.map((result) => (
+              <li key={`${result.lat}-${result.lon}`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLat(result.lat)
+                    setLng(result.lon)
+                    setResults([])
+                  }}
+                >
+                  <MapPin size={16} aria-hidden="true" />
+                  <span>{result.display_name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
-      <p>Choose a search result or click the map to set the location.</p>
+      <p className="location-picker-hint">
+        Choose a search result or click the map to set the location.
+      </p>
       <LocationMap
         points={points}
         onPick={(a, b) => {
@@ -256,6 +315,7 @@ export function LocationPicker({
       <Field label="Latitude">
         <Input
           name="latitude"
+          required={required}
           type="number"
           min="-90"
           max="90"
@@ -267,6 +327,7 @@ export function LocationPicker({
       <Field label="Longitude">
         <Input
           name="longitude"
+          required={required}
           type="number"
           min="-180"
           max="180"

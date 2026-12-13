@@ -12,6 +12,7 @@ import { RecordList, Resource } from '../../../components/common/Resource'
 import { useResource } from '../../../hooks/useResource'
 import { request } from '../../../services/api'
 import type { Attachment, Session } from '../../../services/api'
+import { DocumentPreview } from '../../../components/DocumentPreview'
 
 export const receiptTypes = 'image/jpeg,image/png,image/webp,application/pdf'
 
@@ -40,12 +41,11 @@ export function Attachments({
           render={(file) => (
             <li key={file.id}>
               {file.signed_url ? (
-                <a href={file.signed_url} target="_blank" rel="noreferrer">
-                  {file.file_name} ↗
-                </a>
+                <DocumentPreview url={file.signed_url} name={file.file_name} mimeType={file.mime_type} />
               ) : (
                 file.file_name
               )}
+              {file.caption && <p>{file.caption}</p>}
               {editable && (
                 <Collapsible>
                   <CollapsibleTrigger
@@ -101,6 +101,9 @@ export function Attachments({
                   accept={receiptTypes + ',video/mp4'}
                   required
                 />
+              </Field>
+              <Field label="Caption (optional)">
+                <Input name="caption" maxLength={500} />
               </Field>
             </ActionForm>
           ))}

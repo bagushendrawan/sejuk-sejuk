@@ -1,6 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { SparkleIcon } from '@phosphor-icons/react'
+import { Sparkles as SparkleIcon, Layers, Flag, ShieldAlert, Bell, TriangleAlert, Tag, Image, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { ErrorText, Notice, Status, message } from '../../../components/common'
 import {
@@ -29,9 +28,7 @@ type Analysis = {
     evidence: {
       quoted_price: string | null
       final_amount: string | null
-      variance_pct: number | null
       photo_count: number | null
-      skipped: string[]
     }
     findings: Finding[]
   } | null
@@ -57,35 +54,38 @@ export function WorkflowAlerts({
 }) {
   const resource = useResource<Alerts>(alertsPath, token)
   return (
-    <Card className="dashboard-panel">
-      <h2 className="flex items-center gap-2">
-        <SparkleIcon aria-hidden="true" /> Workflow supervisor
-      </h2>
+    <section className="workflow-overview">
+      <h2 className="workflow-title"><span className="workflow-icon"><SparkleIcon aria-hidden="true" /></span> Workflow supervisor</h2>
       <Resource {...resource}>
         {resource.data && (
           <>
-            <dl className="details">
-              {Object.entries(resource.data.summary).map(([key, value]) => (
-                <div key={key}>
-                  <dt>{label(key)}</dt>
-                  <dd>{value}</dd>
+            <dl className="workflow-metrics">
+              {([
+                ['jobs_analyzed', Layers], ['jobs_flagged', Flag], ['high_risk_jobs', ShieldAlert], ['pending_alerts', Bell],
+              ] as const).map(([key, Icon]) => (
+                <div key={key} className="workflow-metric">
+                  <span className="workflow-icon"><Icon aria-hidden="true" /></span>
+                  <span><dt>{label(key)}</dt><dd>{resource.data!.summary[key]}</dd></span>
                 </div>
               ))}
             </dl>
+            <div className="workflow-alerts"><h3><Bell aria-hidden="true" /> Alerts</h3>
             {resource.data.rows.length === 0 ? (
-              <p>No pending findings.</p>
+              <p className="workflow-empty">No pending findings.</p>
             ) : (
-              <ul className="record-list">
+              <ul className="workflow-alert-list">
                 {resource.data.rows.map((finding) => (
-                  <li key={finding.id}>
+                  <li key={finding.id} className="workflow-alert">
+                    <span className="workflow-alert-icon"><TriangleAlert aria-hidden="true" /></span>
+                    <div>
                     <strong>
                       {finding.order_no} · {label(finding.type)}
                     </strong>
                     <p>
-                      {label(finding.severity)} severity · {finding.description}
+                      <span className={`workflow-severity severity-${finding.severity}`}>{label(finding.severity)} severity</span> · {finding.description}
                     </p>
+                    </div>
                     <Button
-                      variant="outline"
                       onClick={() => openOrder(finding.order_id)}
                     >
                       Open order
@@ -101,10 +101,11 @@ export function WorkflowAlerts({
                 {resource.data.summary.pending_alerts} pending findings.
               </p>
             )}
+            </div>
           </>
         )}
       </Resource>
-    </Card>
+    </section>
   )
 }
 
@@ -139,23 +140,21 @@ export function WorkflowReview({
   }
 
   return (
-    <Card className="detail-panel">
-      <h2 className="flex items-center gap-2">
-        <SparkleIcon aria-hidden="true" /> Workflow supervisor
-      </h2>
-      <p>Analysis uses the latest report for this order.</p>
+    <section className="workflow-review">
+      <div className="workflow-review-header"><div className="workflow-title"><span className="workflow-icon"><SparkleIcon aria-hidden="true" /></span><div><h2>Workflow supervisor</h2><p>Analysis uses the latest report for this order.</p></div></div>
       <Button
         variant="outline"
         disabled={analyzing}
         onClick={() => void analyze()}
       >
-        <SparkleIcon aria-hidden="true" />
+        <RefreshCw aria-hidden="true" />
         {analyzing
           ? 'Analyzing…'
           : latest
             ? 'Check for analysis updates'
             : 'Analyze completed job'}
       </Button>
+      </div>
       <ErrorText error={error} />
       <Resource {...resource}>
         {latest?.status === 'failed' && (
@@ -170,41 +169,20 @@ export function WorkflowReview({
         {!latest && <p>This job has no analysis yet.</p>}
         {completed && (
           <>
-            <dl className="details">
-              <div>
-                <dt>Risk</dt>
-                <dd>{label(completed.risk_level)}</dd>
-              </div>
-              <div>
-                <dt>Quoted</dt>
-                <dd>{money(completed.evidence.quoted_price)}</dd>
-              </div>
-              <div>
-                <dt>Final</dt>
-                <dd>{money(completed.evidence.final_amount)}</dd>
-              </div>
-              <div>
-                <dt>Variance</dt>
-                <dd>
-                  {completed.evidence.variance_pct == null
-                    ? 'Unavailable'
-                    : completed.evidence.variance_pct + '%'}
-                </dd>
-              </div>
-              <div>
-                <dt>Service photos</dt>
-                <dd>{completed.evidence.photo_count ?? 'Unavailable'}</dd>
-              </div>
+            <dl className="workflow-metrics workflow-detail-metrics">
+              {[
+                { title: 'Risk', value: label(completed.risk_level), icon: ShieldAlert },
+                { title: 'Quoted', value: money(completed.evidence.quoted_price), icon: Tag },
+                { title: 'Final', value: money(completed.evidence.final_amount), icon: Layers },
+                { title: 'Service photos', value: completed.evidence.photo_count ?? 'Unavailable', icon: Image },
+              ].map(({ title, value, icon: Icon }) => <div className="workflow-metric" key={title}><span className="workflow-icon"><Icon aria-hidden="true" /></span><span><dt>{title}</dt><dd>{value}</dd></span></div>)}
             </dl>
-            {completed.evidence.skipped.length > 0 && (
-              <p>{completed.evidence.skipped.join(' ')}</p>
-            )}
             {completed.findings.length === 0 ? (
               <p>No findings in the last completed analysis.</p>
             ) : (
-              <ul className="record-list">
+              <ul className="workflow-findings">
                 {completed.findings.map((finding) => (
-                  <li key={finding.id}>
+                  <li key={finding.id} className="workflow-finding">
                     <strong>{label(finding.type)}</strong>{' '}
                     <Status value={finding.status} />
                     <p>
@@ -251,6 +229,6 @@ export function WorkflowReview({
           </>
         )}
       </Resource>
-    </Card>
+    </section>
   )
 }

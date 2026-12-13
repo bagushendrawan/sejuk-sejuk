@@ -4,7 +4,7 @@ import {
   PaginationContent,
   PaginationItem,
 } from '@/components/ui/pagination'
-import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
+import { ChevronLeft as CaretLeftIcon, ChevronRight as CaretRightIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ErrorText, Empty, Loading } from '.'
 

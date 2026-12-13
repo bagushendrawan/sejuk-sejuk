@@ -7,15 +7,17 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Card } from '@/components/ui/card'
+import { Activity } from 'lucide-react'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useEffect, useRef, useState } from 'react'
 import * as echarts from 'echarts/core'
-import { BarChart, LineChart } from 'echarts/charts'
+import { BarChart, LineChart, PieChart } from 'echarts/charts'
 import {
   GridComponent,
   LegendComponent,
+  MarkLineComponent,
   TooltipComponent,
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
@@ -28,8 +30,10 @@ import type { Named, Session } from '../../../services/api'
 echarts.use([
   BarChart,
   LineChart,
+  PieChart,
   GridComponent,
   LegendComponent,
+  MarkLineComponent,
   TooltipComponent,
   CanvasRenderer,
 ])
@@ -37,23 +41,16 @@ echarts.use([
 const widgets = [
   { id: 'order-status', name: 'Order status', filter: 'range' },
   { id: 'order-trends', name: 'Order trends', filter: 'range' },
-  { id: 'technician-workload', name: 'Technician workload', filter: 'week' },
-  {
-    id: 'technician-performance',
-    name: 'Technician performance',
-    filter: 'range',
-  },
+  { id: 'technician-workload', name: 'Technician workload', filter: 'range' },
   { id: 'branch-performance', name: 'Branch performance', filter: 'range' },
   { id: 'revenue', name: 'Revenue', filter: 'range' },
   { id: 'outstanding', name: 'Outstanding payments', filter: 'current' },
-  { id: 'review-status', name: 'Review status', filter: 'range' },
   {
     id: 'customer-satisfaction',
     name: 'Customer satisfaction',
     filter: 'range',
   },
   { id: 'service-types', name: 'Service types', filter: 'range' },
-  { id: 'geography', name: 'Service locations', filter: 'range' },
   { id: 'activities', name: 'Recent activity', filter: 'current' },
 ]
 type Metric = { key: string; label?: string; unit?: string }
@@ -104,10 +101,16 @@ function AnalyticsChart({
   labels,
   series,
   line = false,
+  pie = false,
+  averages = false,
+  orderTrends = false,
 }: {
   labels: string[]
   series: { name: string; values: (number | null)[] }[]
   line?: boolean
+  pie?: boolean
+  averages?: boolean
+  orderTrends?: boolean
 }) {
   const container = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -115,8 +118,8 @@ function AnalyticsChart({
     const chart = echarts.init(container.current)
     chart.setOption({
       animation: false,
-      color: ['#176b55', '#d19b4e', '#668bb1'],
-      tooltip: { trigger: 'axis' },
+      color: orderTrends ? ['#075c3b', '#d97706'] : ['#087143', '#8bce73', '#f2cf76', '#b9dbc4', '#cbd5d1'],
+      tooltip: { trigger: pie ? 'item' : 'axis' },
       legend: {
         show: series.length > 1,
         bottom: 0,
@@ -129,21 +132,52 @@ function AnalyticsChart({
         bottom: series.length > 1 ? 65 : 40,
         containLabel: true,
       },
-      xAxis: {
-        type: 'category',
-        data: labels,
-        axisLabel: { color: '#52675e', hideOverlap: true },
-      },
-      yAxis: {
-        type: 'value',
-        axisLabel: { color: '#52675e' },
-        splitLine: { lineStyle: { color: '#edf1ed' } },
-      },
-      series: series.map((item) => ({
-        name: item.name,
-        type: line ? 'line' : 'bar',
-        data: item.values,
-      })),
+      xAxis: pie
+        ? undefined
+        : {
+            type: 'category',
+            data: labels,
+            axisLabel: { color: '#52675e', hideOverlap: true },
+          },
+      yAxis: pie
+        ? undefined
+        : {
+            type: 'value',
+            axisLabel: { color: '#52675e' },
+            splitLine: { lineStyle: { color: '#edf1ed' } },
+          },
+      series: pie
+        ? [
+            {
+              type: 'pie',
+              radius: '70%',
+              data: labels.map((name, index) => ({
+                name,
+                value: series[0].values[index],
+              })),
+            },
+          ]
+        : series.map((item, index) => ({
+            name: item.name,
+            type: line ? 'line' : 'bar',
+            data: item.values,
+            ...(averages
+              ? {
+                  markLine: {
+                    symbol: 'none',
+                    label: {
+                      formatter: `Avg. ${item.name}`,
+                      position: 'insideEndTop',
+                    },
+                    lineStyle: {
+                      type: 'dashed',
+                      color: index === 0 ? '#2563eb' : '#ea580c',
+                    },
+                    data: [{ type: 'average', name: `Average ${item.name}` }],
+                  },
+                }
+              : {}),
+          })),
     })
     const observer = new ResizeObserver(() => chart.resize())
     observer.observe(container.current)
@@ -151,11 +185,11 @@ function AnalyticsChart({
       observer.disconnect()
       chart.dispose()
     }
-  }, [labels, series, line])
+  }, [labels, series, line, pie, averages, orderTrends])
   return <div ref={container} className="analytics-chart" aria-hidden="true" />
 }
 
-function Results({ data }: { data: WidgetData }) {
+function Results({ data, widgetId }: { data: WidgetData; widgetId: string }) {
   const columns = new Map(
     (data.series ?? []).map((column) => [column.key, column]),
   )
@@ -195,6 +229,7 @@ function Results({ data }: { data: WidgetData }) {
           <>
             <AnalyticsChart
               labels={bars.map((item) => label(item.label))}
+              pie={widgetId === 'order-status' || widgetId === 'service-types'}
               series={[
                 { name: 'Count', values: bars.map((item) => item.value) },
               ]}
@@ -242,7 +277,24 @@ function Results({ data }: { data: WidgetData }) {
                 ),
               }))}
               line={Boolean(data.x_key)}
+              orderTrends={widgetId === 'order-trends'}
+              pie={widgetId === 'service-types'}
+              averages={
+                widgetId === 'branch-performance' ||
+                widgetId === 'technician-workload'
+              }
             />
+            {(widgetId === 'branch-performance' ||
+              widgetId === 'technician-workload') && (
+              <div className="analytics-averages" aria-label="Average lines">
+                <span>
+                  <i /> Average total orders
+                </span>
+                <span>
+                  <i /> Average completed orders
+                </span>
+              </div>
+            )}
             <details className="analytics-data">
               <summary>View data</summary>
               <Table aria-label="Analytics results">
@@ -329,16 +381,21 @@ function Results({ data }: { data: WidgetData }) {
           rows={data.events}
           title="No recent activity"
           render={(event) => (
-            <li key={event.id}>
-              <strong>
-                {event.summary === event.action
-                  ? label(event.action.replaceAll('.', ' '))
-                  : event.summary}
-              </strong>
-              <p>
-                {date(event.at)}
-                {event.actor_name ? ' · ' + event.actor_name : ''}
-              </p>
+            <li key={event.id} className="activity-row">
+              <span className="activity-icon">
+                <Activity size={18} />
+              </span>
+              <div>
+                <strong>
+                  {event.summary === event.action
+                    ? label(event.action.replaceAll('.', ' '))
+                    : event.summary}
+                </strong>
+                <p>
+                  {date(event.at)}
+                  {event.actor_name ? ' · ' + event.actor_name : ''}
+                </p>
+              </div>
             </li>
           )}
         />
@@ -347,7 +404,7 @@ function Results({ data }: { data: WidgetData }) {
   )
 }
 
-type Filters = { from: string; to: string; branch: string; week: string }
+type Filters = { from: string; to: string; branch: string }
 type Widget = (typeof widgets)[number]
 
 function AnalyticsWidget({
@@ -368,18 +425,17 @@ function AnalyticsWidget({
   }
   if (filters.branch && widget.id !== 'branch-performance')
     params.set('branch_id', filters.branch)
-  if (widget.filter === 'week') params.set('week_date', filters.week)
   const result = useResource<WidgetData>(
     'dashboard/' + widget.id + '?' + params.toString(),
     token,
   )
   return (
-    <Card className="detail-panel analytics-panel">
+    <Card className={`detail-panel analytics-panel analytics-${widget.id}`}>
       <h2>{widget.name}</h2>
       {widget.filter === 'current' && <p>Current data</p>}
       {widget.id === 'branch-performance' && <p>All branches</p>}
       <Resource {...result}>
-        {result.data && <Results data={result.data} />}
+        {result.data && <Results data={result.data} widgetId={widget.id} />}
       </Resource>
     </Card>
   )
@@ -390,7 +446,6 @@ export function Analytics({ session }: { session: Session }) {
     from: malaysiaDay(-6),
     to: malaysiaDay(),
     branch: '',
-    week: malaysiaDay(),
   })
   const branches = useResource<{ branches: Named[] }>(
     'admin/branches?limit=100',
@@ -414,7 +469,6 @@ export function Analytics({ session }: { session: Session }) {
               from: String(form.get('from')),
               to: String(form.get('to')),
               branch: String(form.get('branch') ?? ''),
-              week: String(form.get('week')),
             })
           }}
         >
@@ -446,14 +500,6 @@ export function Analytics({ session }: { session: Session }) {
                 ) as HTMLInputElement | null
                 if (start) start.max = event.currentTarget.value
               }}
-            />
-          </Field>
-          <Field label="Week containing">
-            <Input
-              name="week"
-              type="date"
-              defaultValue={filters.week}
-              required
             />
           </Field>
           <Resource {...branches}>

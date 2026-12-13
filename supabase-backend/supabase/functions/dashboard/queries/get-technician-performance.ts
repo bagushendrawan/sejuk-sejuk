@@ -1,56 +1,155 @@
-import { sql } from "npm:drizzle-orm@0.45.2";
+import {
+    and,
+    desc,
+    eq,
+    gte,
+    inArray,
+    isNotNull,
+    isNull,
+    lt,
+    sql,
+} from "npm:drizzle-orm@0.45.2";
+import { companyBranchIds } from "../../_shared/company-branch-ids.ts";
 import type { Transaction } from "../../_shared/database.ts";
+import {
+    assignments,
+    branches,
+    customerFeedback,
+    orders,
+    reports,
+    users,
+} from "../../_shared/schema.ts";
 import type { DashboardRequest } from "../types.ts";
 
-type PerformanceRow = {
-    technician_id: string;
-    name: string;
-    active_jobs: number;
-    completed_jobs: number;
-    avg_duration_minutes: string | null;
-    duration_samples: number;
-    avg_rating: string | null;
-    rating_samples: number;
-};
+export function getTechnicianPerformanceRows(
+    tx: Transaction,
+    { actor, input }: Pick<DashboardRequest, "actor" | "input">,
+) {
+    const from =
+        typeof input.from === "string"
+            ? new Date(input.from + "T00:00:00+08:00")
+            : undefined;
 
-export function getTechnicianPerformanceRows(tx: Transaction, { actor, input }: Pick<DashboardRequest, "actor" | "input">) {
-    const from = typeof input.from === "string" ? new Date(input.from + "T00:00:00+08:00") : undefined;
-    const to = typeof input.to === "string" ? new Date(input.to + "T00:00:00+08:00") : undefined;
-    return tx.execute<PerformanceRow>(sql`
-        with assignment_stats as (
-            select a.technician_id,
-                count(*) filter (where a.ended_at is null and a.status in ('assigned', 'in_progress'))::int as active_jobs,
-                count(*) filter (where a.status = 'completed' and a.completed_at is not null
-                    ${from ? sql`and a.completed_at >= ${from}` : sql``} ${to ? sql`and a.completed_at < ${to}` : sql``})::int as completed_jobs,
-                avg(extract(epoch from a.completed_at - a.started_at) / 60) filter (
-                    where a.status = 'completed' and a.started_at is not null and a.completed_at >= a.started_at
-                    ${from ? sql`and a.completed_at >= ${from}` : sql``} ${to ? sql`and a.completed_at < ${to}` : sql``})::text as avg_duration_minutes,
-                count(*) filter (where a.status = 'completed' and a.started_at is not null and a.completed_at >= a.started_at
-                    ${from ? sql`and a.completed_at >= ${from}` : sql``} ${to ? sql`and a.completed_at < ${to}` : sql``})::int as duration_samples
-            from company_service.assignments a
-            join company_service.users assigned_user on assigned_user.id = a.technician_id
-            join company_service.branches assigned_branch on assigned_branch.id = assigned_user.branch_id
-            where assigned_branch.company_id = ${actor.company_id}
-            group by a.technician_id
-        ), rating_stats as (
-            select r.technician_id, avg(f.score)::text as avg_rating, count(*)::int as rating_samples
-            from company_service.customer_feedback f join company_service.orders o on o.id = f.order_id
-            join company_service.branches b on b.id = o.branch_id
-            join lateral (select technician_id from company_service.reports where order_id = o.id order by version desc limit 1) r on true
-            where b.company_id = ${actor.company_id}
-                ${from ? sql`and f.created_at >= ${from}` : sql``} ${to ? sql`and f.created_at < ${to}` : sql``}
-            group by r.technician_id
+    const to =
+        typeof input.to === "string"
+            ? new Date(input.to + "T00:00:00+08:00")
+            : undefined;
+
+    const completed = and(
+        eq(assignments.status, "completed"),
+        isNotNull(assignments.completed_at),
+        from ? gte(assignments.completed_at, from) : undefined,
+        to ? lt(assignments.completed_at, to) : undefined,
+    );
+
+    const duration = and(
+        completed,
+        isNotNull(assignments.started_at),
+        gte(assignments.completed_at, assignments.started_at),
+    );
+
+    const assignmentStats = tx
+        .select({
+            technician_id: assignments.technician_id,
+            active_jobs:
+                sql<number>`count(*) filter (where ${isNull(assignments.ended_at)} and ${inArray(assignments.status, ["assigned", "in_progress"])})::int`
+                    .mapWith(Number)
+                    .as("active_jobs"),
+            completed_jobs:
+                sql<number>`count(*) filter (where ${completed})::int`
+                    .mapWith(Number)
+                    .as("completed_jobs"),
+            avg_duration_minutes: sql<
+                string | null
+            >`avg(extract(epoch from ${assignments.completed_at} - ${assignments.started_at}) / 60) filter (where ${duration})::text`.as(
+                "avg_duration_minutes",
+            ),
+            duration_samples:
+                sql<number>`count(*) filter (where ${duration})::int`
+                    .mapWith(Number)
+                    .as("duration_samples"),
+        })
+        .from(assignments)
+        .innerJoin(users, eq(users.id, assignments.technician_id))
+        .where(inArray(users.branch_id, companyBranchIds(tx, actor.company_id)))
+        .groupBy(assignments.technician_id)
+        .as("assignment_stats");
+
+    const latest = tx
+        .selectDistinctOn([reports.order_id], {
+            order_id: reports.order_id,
+            technician_id: reports.technician_id,
+        })
+        .from(reports)
+        .orderBy(reports.order_id, desc(reports.version))
+        .as("latest_report");
+
+    const ratingStats = tx
+        .select({
+            technician_id: latest.technician_id,
+            avg_rating: sql<
+                string | null
+            >`avg(${customerFeedback.score})::text`.as("avg_rating"),
+            rating_samples: sql<number>`count(*)::int`
+                .mapWith(Number)
+                .as("rating_samples"),
+        })
+        .from(customerFeedback)
+        .innerJoin(orders, eq(orders.id, customerFeedback.order_id))
+        .innerJoin(latest, eq(latest.order_id, orders.id))
+        .where(
+            and(
+                inArray(
+                    orders.branch_id,
+                    companyBranchIds(tx, actor.company_id),
+                ),
+                from ? gte(customerFeedback.created_at, from) : undefined,
+                to ? lt(customerFeedback.created_at, to) : undefined,
+            ),
         )
-        select u.id as technician_id, u.name, coalesce(a.active_jobs, 0)::int as active_jobs,
-            coalesce(a.completed_jobs, 0)::int as completed_jobs, a.avg_duration_minutes,
-            coalesce(a.duration_samples, 0)::int as duration_samples, r.avg_rating,
-            coalesce(r.rating_samples, 0)::int as rating_samples
-        from company_service.users u join company_service.branches b on b.id = u.branch_id
-        left join assignment_stats a on a.technician_id = u.id left join rating_stats r on r.technician_id = u.id
-        where b.company_id = ${actor.company_id} and u.role = 'technician'
-            ${input.branch_id ? sql`and u.branch_id = ${String(input.branch_id)}` : sql``}
-            ${input.technician_id ? sql`and u.id = ${String(input.technician_id)}` : sql``}
-            ${input.search ? sql`and false` : sql``}
-        order by u.id
-    `);
+        .groupBy(latest.technician_id)
+        .as("rating_stats");
+
+    return tx
+        .select({
+            technician_id: users.id,
+            name: users.name,
+            active_jobs:
+                sql<number>`coalesce(${assignmentStats.active_jobs}, 0)::int`.mapWith(
+                    Number,
+                ),
+            completed_jobs:
+                sql<number>`coalesce(${assignmentStats.completed_jobs}, 0)::int`.mapWith(
+                    Number,
+                ),
+            avg_duration_minutes: assignmentStats.avg_duration_minutes,
+            duration_samples:
+                sql<number>`coalesce(${assignmentStats.duration_samples}, 0)::int`.mapWith(
+                    Number,
+                ),
+            avg_rating: ratingStats.avg_rating,
+            rating_samples:
+                sql<number>`coalesce(${ratingStats.rating_samples}, 0)::int`.mapWith(
+                    Number,
+                ),
+        })
+        .from(users)
+        .innerJoin(branches, eq(branches.id, users.branch_id))
+        .leftJoin(assignmentStats, eq(assignmentStats.technician_id, users.id))
+        .leftJoin(ratingStats, eq(ratingStats.technician_id, users.id))
+        .where(
+            and(
+                eq(branches.company_id, actor.company_id),
+                eq(users.role, "technician"),
+                input.branch_id
+                    ? eq(users.branch_id, String(input.branch_id))
+                    : undefined,
+                input.technician_id
+                    ? eq(users.id, String(input.technician_id))
+                    : undefined,
+                input.search ? sql`false` : undefined,
+            ),
+        )
+        .orderBy(users.id);
+
 }
