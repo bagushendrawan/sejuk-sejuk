@@ -1,5 +1,7 @@
 /frontend/node_modules/
 /credentials.txt
+/Demo_Full.mp4
+/Demo_Mobile.mp4
 /supabase-backend/node_modules/
 supabase-backend/.env
 supabase-backend/.env.*

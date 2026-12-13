@@ -4,17 +4,8 @@ An internal operations system for a fictional air-conditioner servicing company.
 
 ## Demo
 
-**Full demo**
-
-<video controls width="800" preload="metadata" src="Demo_Full.mp4"></video>
-
-[Open the full demo video](Demo_Full.mp4)
-
-**Mobile demo**
-
-<video controls width="800" preload="metadata" src="Demo_Mobile.mp4"></video>
-
-[Open the mobile demo video](Demo_Mobile.mp4)
+- [Watch the full demo](https://bagus-s3-bucket-01.s3.ap-southeast-2.amazonaws.com/sejuk-sejuk/Demo_Full.mp4)
+- [Watch the mobile demo](https://bagus-s3-bucket-01.s3.ap-southeast-2.amazonaws.com/sejuk-sejuk/Demo_Mobile.mp4)
 
 ## What I built
 
