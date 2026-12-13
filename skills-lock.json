@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "tanstack-router": {
+      "commit": "6f5521ecbdfbfa3d54d335eba6c8b4df0b804c03",
+      "computedHash": "0dc04f63713e7f4eb62add3aa2188abc5c5e2652b246e3e839197fa27a196dbb",
+      "skillPath": "plugins/tanstack-router/skills/tanstack-router/SKILL.md",
+      "source": "tanstack-skills/tanstack-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

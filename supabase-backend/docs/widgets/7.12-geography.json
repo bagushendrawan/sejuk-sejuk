@@ -1,0 +1,54 @@
+{
+  "data": {
+    "geojson": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              101.68653,
+              3.1412
+            ]
+          },
+          "properties": {
+            "kind": "branch",
+            "id": "AABBCC02",
+            "label": "Example Branch"
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              101.7,
+              3.15
+            ]
+          },
+          "properties": {
+            "kind": "order",
+            "id": "AABBCC03",
+            "status": "assigned"
+          }
+        }
+      ]
+    },
+    "omitted_missing_coordinates": 0,
+    "truncated": false
+  },
+  "meta": {
+    "task": "7.12",
+    "widget_id": "geography",
+    "widget_type": "map",
+    "title": "Branch and service locations",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "from": "2026-12-01",
+      "to_exclusive": "2027-01-01"
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

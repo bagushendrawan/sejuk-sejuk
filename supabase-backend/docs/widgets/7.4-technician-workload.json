@@ -1,0 +1,44 @@
+{
+  "data": {
+    "category_key": "technician_id",
+    "label_key": "name",
+    "series": [
+      {
+        "key": "assigned",
+        "label": "Currently assigned"
+      },
+      {
+        "key": "in_progress",
+        "label": "In progress"
+      },
+      {
+        "key": "weekly_jobs",
+        "label": "Assigned this week"
+      }
+    ],
+    "rows": [
+      {
+        "technician_id": "AABBCC01",
+        "name": "Example Tech",
+        "assigned": 2,
+        "in_progress": 1,
+        "weekly_jobs": 5
+      }
+    ],
+    "week_start": "2026-12-07",
+    "week_end_exclusive": "2026-12-14",
+    "unit": "count"
+  },
+  "meta": {
+    "task": "7.4",
+    "widget_id": "technician-workload",
+    "widget_type": "grouped_bar",
+    "title": "Technician workload",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "branch_id": null
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

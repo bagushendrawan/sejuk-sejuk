@@ -1,0 +1,153 @@
+-- READ ONLY. Required columns for the Edge Functions on Schema V7.
+-- First result: missing columns. No rows means the names match, not that deployment is verified.
+with expected(table_name, column_name) as (values
+    ('companies','id'),
+    ('companies','name'),
+    ('companies','description'),
+    ('companies','updated_at'),
+    ('branches','id'),
+    ('branches','company_id'),
+    ('branches','name'),
+    ('branches','address'),
+    ('branches','state'),
+    ('branches','district'),
+    ('branches','latitude'),
+    ('branches','longitude'),
+    ('branches','updated_at'),
+    ('users','id'),
+    ('users','branch_id'),
+    ('users','name'),
+    ('users','email'),
+    ('users','phone'),
+    ('users','role'),
+    ('users','status'),
+    ('users','password_hash'),
+    ('users','updated_at'),
+    ('customers','id'),
+    ('customers','company_id'),
+    ('customers','name'),
+    ('customers','phone'),
+    ('customers','address'),
+    ('customers','created_by'),
+    ('customers','updated_at'),
+    ('orders','id'),
+    ('orders','branch_id'),
+    ('orders','order_no'),
+    ('orders','current_version_id'),
+    ('orders','status'),
+    ('orders','created_by'),
+    ('orders','created_at'),
+    ('orders','updated_at'),
+    ('orders','completed_at'),
+    ('orders','reviewed_at'),
+    ('orders','reviewed_by'),
+    ('orders','closed_at'),
+    ('order_versions','id'),
+    ('order_versions','order_id'),
+    ('order_versions','version'),
+    ('order_versions','customer_id'),
+    ('order_versions','customer_name'),
+    ('order_versions','customer_phone'),
+    ('order_versions','service_address'),
+    ('order_versions','latitude'),
+    ('order_versions','longitude'),
+    ('order_versions','problem_description'),
+    ('order_versions','service_type'),
+    ('order_versions','quoted_price'),
+    ('order_versions','scheduled_at'),
+    ('order_versions','due_at'),
+    ('order_versions','admin_notes'),
+    ('order_versions','created_by'),
+    ('order_versions','change_reason'),
+    ('assignments','id'),
+    ('assignments','order_id'),
+    ('assignments','technician_id'),
+    ('assignments','assigned_by'),
+    ('assignments','assigned_version_id'),
+    ('assignments','status'),
+    ('assignments','assigned_at'),
+    ('assignments','ended_at'),
+    ('assignments','end_reason'),
+    ('assignments','accepted_version_id'),
+    ('assignments','acknowledged_at'),
+    ('assignments','departed_at'),
+    ('assignments','started_at'),
+    ('assignments','completed_at'),
+    ('reports','id'),
+    ('reports','order_id'),
+    ('reports','assignment_id'),
+    ('reports','order_version_id'),
+    ('reports','technician_id'),
+    ('reports','technician_name'),
+    ('reports','quoted_price'),
+    ('reports','extra_charges'),
+    ('reports','extra_charges_description'),
+    ('reports','work_done'),
+    ('reports','remarks'),
+    ('reports','version'),
+    ('reports','revision_reason'),
+    ('reports','final_amount'),
+    ('reports','submitted_at'),
+    ('report_attachments','id'),
+    ('report_attachments','report_id'),
+    ('report_attachments','document_url'),
+    ('report_attachments','file_name'),
+    ('report_attachments','mime_type'),
+    ('report_attachments','file_size'),
+    ('payments','id'),
+    ('payments','report_id'),
+    ('payments','amount'),
+    ('payments','payment_method'),
+    ('payments','remarks'),
+    ('payments','received_by'),
+    ('payments','receipt_url'),
+    ('payments','created_at'),
+    ('manager_reviews','id'),
+    ('manager_reviews','report_id'),
+    ('manager_reviews','manager_id'),
+    ('manager_reviews','status'),
+    ('manager_reviews','remarks'),
+    ('manager_reviews','created_at'),
+    ('customer_feedback','id'),
+    ('customer_feedback','order_id'),
+    ('customer_feedback','customer_id'),
+    ('customer_feedback','score'),
+    ('customer_feedback','remarks'),
+    ('customer_feedback','created_at'),
+    ('audit_logs','id'),
+    ('audit_logs','company_id'),
+    ('audit_logs','actor_id'),
+    ('audit_logs','actor_type'),
+    ('audit_logs','action'),
+    ('audit_logs','entity_type'),
+    ('audit_logs','entity_id'),
+    ('audit_logs','order_id'),
+    ('audit_logs','metadata'),
+    ('audit_logs','created_at')
+)
+select e.table_name, e.column_name as missing_column
+from expected e left join information_schema.columns c
+  on c.table_schema = 'company_service'
+ and c.table_name = e.table_name and c.column_name = e.column_name
+where c.column_name is null
+order by e.table_name, e.column_name;
+
+-- Check field types, defaults, generated columns, and required columns.
+select table_name, column_name, data_type, udt_name, is_nullable, column_default,
+       is_generated, generation_expression
+from information_schema.columns
+where table_schema = 'company_service'
+order by table_name, ordinal_position;
+
+-- Check enums and deferred constraints.
+select t.typname as enum_name, e.enumlabel as value
+from pg_type t join pg_enum e on t.oid = e.enumtypid
+join pg_namespace n on n.oid = t.typnamespace
+where n.nspname = 'company_service'
+order by t.typname,e.enumsortorder;
+
+select conrelid::regclass as table_name, conname, condeferrable, condeferred,
+       pg_get_constraintdef(oid) as definition
+from pg_constraint
+where connamespace = 'company_service'::regnamespace
+order by conrelid, conname;

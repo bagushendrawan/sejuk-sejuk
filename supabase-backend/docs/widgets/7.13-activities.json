@@ -1,0 +1,26 @@
+{
+  "data": {
+    "events": [
+      {
+        "id": "AABBCC04",
+        "at": "2026-12-12T06:30:00Z",
+        "action": "order.assigned",
+        "actor_name": "Example Admin",
+        "summary": "Assigned order ORD-AABBCC03",
+        "entity_id": "AABBCC03"
+      }
+    ]
+  },
+  "meta": {
+    "task": "7.13",
+    "widget_id": "activities",
+    "widget_type": "timeline",
+    "title": "Recent activities",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "branch_id": null
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

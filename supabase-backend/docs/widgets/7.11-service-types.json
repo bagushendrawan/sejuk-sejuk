@@ -1,0 +1,42 @@
+{
+  "data": {
+    "category_key": "service_type",
+    "series": [
+      {
+        "key": "orders",
+        "label": "Orders",
+        "unit": "count"
+      }
+    ],
+    "rows": [
+      {
+        "service_type": "Example service",
+        "orders": 8,
+        "revenue": 960
+      }
+    ],
+    "metric_options": [
+      {
+        "key": "orders",
+        "unit": "count"
+      },
+      {
+        "key": "revenue",
+        "unit": "MYR"
+      }
+    ]
+  },
+  "meta": {
+    "task": "7.11",
+    "widget_id": "service-types",
+    "widget_type": "bar",
+    "title": "Service type volumes",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "from": "2026-12-01",
+      "to_exclusive": "2027-01-01"
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

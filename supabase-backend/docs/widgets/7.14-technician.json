@@ -1,0 +1,66 @@
+{
+  "data": {
+    "cards": [
+      {
+        "key": "active_jobs",
+        "label": "Active jobs",
+        "value": 2,
+        "unit": "count"
+      },
+      {
+        "key": "completed_jobs",
+        "label": "Completed jobs",
+        "value": 5,
+        "unit": "count"
+      },
+      {
+        "key": "avg_rating",
+        "label": "Average rating",
+        "value": 4.5,
+        "unit": "score_1_5"
+      },
+      {
+        "key": "avg_duration",
+        "label": "Average duration",
+        "value": 80,
+        "unit": "minutes"
+      }
+    ],
+    "rating_samples": 2,
+    "duration_samples": 5,
+    "columns": [
+      {
+        "key": "order_no",
+        "label": "Order"
+      },
+      {
+        "key": "scheduled_at",
+        "label": "Scheduled"
+      },
+      {
+        "key": "status",
+        "label": "Status"
+      }
+    ],
+    "rows": [
+      {
+        "order_no": "ORD-AABBCC03",
+        "scheduled_at": "2026-12-13T02:00:00Z",
+        "status": "assigned"
+      }
+    ]
+  },
+  "meta": {
+    "task": "7.14",
+    "widget_id": "technician",
+    "widget_type": "kpi_cards_and_table",
+    "title": "My technician dashboard",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "from": "2026-12-01",
+      "to_exclusive": "2027-01-01"
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

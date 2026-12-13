@@ -1,0 +1,51 @@
+{
+  "data": {
+    "category_key": "technician_id",
+    "label_key": "name",
+    "series": [
+      {
+        "key": "completed_jobs",
+        "label": "Completed jobs",
+        "unit": "count"
+      }
+    ],
+    "rows": [
+      {
+        "technician_id": "AABBCC01",
+        "name": "Example Tech",
+        "completed_jobs": 5,
+        "avg_duration_minutes": 80,
+        "duration_samples": 5,
+        "avg_rating": 4.5,
+        "rating_samples": 2
+      }
+    ],
+    "metric_options": [
+      {
+        "key": "completed_jobs",
+        "unit": "count"
+      },
+      {
+        "key": "avg_duration_minutes",
+        "unit": "minutes"
+      },
+      {
+        "key": "avg_rating",
+        "unit": "score_1_5"
+      }
+    ]
+  },
+  "meta": {
+    "task": "7.5",
+    "widget_id": "technician-performance",
+    "widget_type": "bar",
+    "title": "Technician performance",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "from": "2026-12-01",
+      "to_exclusive": "2027-01-01"
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "data": {
+    "slices": [
+      {
+        "key": "pending",
+        "label": "Pending",
+        "value": 3
+      },
+      {
+        "key": "approved",
+        "label": "Approved",
+        "value": 8
+      },
+      {
+        "key": "rejected",
+        "label": "Rejected",
+        "value": 1
+      }
+    ],
+    "total": 12,
+    "unit": "count"
+  },
+  "meta": {
+    "task": "7.9",
+    "widget_id": "review-status",
+    "widget_type": "doughnut",
+    "title": "Latest report review status",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "from": "2026-12-01",
+      "to_exclusive": "2027-01-01"
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

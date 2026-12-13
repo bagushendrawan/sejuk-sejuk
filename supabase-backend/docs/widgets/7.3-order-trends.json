@@ -1,0 +1,43 @@
+{
+  "data": {
+    "x_key": "period",
+    "series": [
+      {
+        "key": "created",
+        "label": "Created",
+        "unit": "count"
+      },
+      {
+        "key": "completed",
+        "label": "Completed",
+        "unit": "count"
+      }
+    ],
+    "points": [
+      {
+        "period": "2026-12-01",
+        "created": 4,
+        "completed": 2
+      },
+      {
+        "period": "2026-12-02",
+        "created": 0,
+        "completed": 3
+      }
+    ],
+    "granularity": "day"
+  },
+  "meta": {
+    "task": "7.3",
+    "widget_id": "order-trends",
+    "widget_type": "line",
+    "title": "Order trends",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "from": "2026-12-01",
+      "to_exclusive": "2027-01-01"
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

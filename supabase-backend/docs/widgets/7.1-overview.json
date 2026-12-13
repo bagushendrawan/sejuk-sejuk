@@ -1,0 +1,54 @@
+{
+  "data": {
+    "cards": [
+      {
+        "key": "orders_created",
+        "label": "Orders created",
+        "value": 24,
+        "unit": "count",
+        "basis": "period"
+      },
+      {
+        "key": "active_orders",
+        "label": "Active orders",
+        "value": 8,
+        "unit": "count",
+        "basis": "snapshot"
+      },
+      {
+        "key": "completed_orders",
+        "label": "Orders completed",
+        "value": 16,
+        "unit": "count",
+        "basis": "period"
+      },
+      {
+        "key": "revenue",
+        "label": "Payments received",
+        "value": 3200,
+        "unit": "MYR",
+        "basis": "period"
+      },
+      {
+        "key": "pending_reviews",
+        "label": "Pending reviews",
+        "value": 3,
+        "unit": "count",
+        "basis": "snapshot"
+      }
+    ]
+  },
+  "meta": {
+    "task": "7.1",
+    "widget_id": "overview",
+    "widget_type": "kpi_cards",
+    "title": "Operational overview",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "from": "2026-12-01",
+      "to_exclusive": "2027-01-01"
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

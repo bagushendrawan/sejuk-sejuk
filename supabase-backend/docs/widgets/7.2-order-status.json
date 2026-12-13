@@ -1,0 +1,61 @@
+{
+  "data": {
+    "slices": [
+      {
+        "key": "new",
+        "label": "new",
+        "value": 2
+      },
+      {
+        "key": "assigned",
+        "label": "assigned",
+        "value": 3
+      },
+      {
+        "key": "in_progress",
+        "label": "in_progress",
+        "value": 3
+      },
+      {
+        "key": "job_done",
+        "label": "job_done",
+        "value": 3
+      },
+      {
+        "key": "reviewed",
+        "label": "reviewed",
+        "value": 2
+      },
+      {
+        "key": "closed",
+        "label": "closed",
+        "value": 9
+      },
+      {
+        "key": "cancelled",
+        "label": "cancelled",
+        "value": 1
+      },
+      {
+        "key": "postponed",
+        "label": "postponed",
+        "value": 1
+      }
+    ],
+    "total": 24,
+    "unit": "count"
+  },
+  "meta": {
+    "task": "7.2",
+    "widget_id": "order-status",
+    "widget_type": "pie",
+    "title": "Orders by current status",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "from": "2026-12-01",
+      "to_exclusive": "2027-01-01"
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

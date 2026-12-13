@@ -1,0 +1,39 @@
+{
+  "data": {
+    "category_key": "branch_id",
+    "label_key": "name",
+    "series": [
+      {
+        "key": "total_orders",
+        "label": "Total orders"
+      },
+      {
+        "key": "completed_orders",
+        "label": "Completed orders"
+      }
+    ],
+    "rows": [
+      {
+        "branch_id": "AABBCC02",
+        "name": "Example Branch",
+        "total_orders": 10,
+        "completed_orders": 8,
+        "completion_rate_pct": 80
+      }
+    ],
+    "unit": "count"
+  },
+  "meta": {
+    "task": "7.6",
+    "widget_id": "branch-performance",
+    "widget_type": "grouped_bar",
+    "title": "Branch performance",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "from": "2026-12-01",
+      "to_exclusive": "2027-01-01"
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

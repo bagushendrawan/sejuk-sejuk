@@ -1,0 +1,42 @@
+{
+  "data": {
+    "category_key": "branch_id",
+    "label_key": "name",
+    "series": [
+      {
+        "key": "unpaid_balance",
+        "label": "Unpaid order balance"
+      },
+      {
+        "key": "partial_balance",
+        "label": "Partially paid order balance"
+      }
+    ],
+    "rows": [
+      {
+        "branch_id": "AABBCC02",
+        "name": "Example Branch",
+        "unpaid_balance": 200,
+        "partial_balance": 150,
+        "unpaid_count": 1,
+        "partial_count": 2,
+        "paid_count": 3,
+        "overpaid_count": 0
+      }
+    ],
+    "total_outstanding": 350,
+    "unit": "MYR"
+  },
+  "meta": {
+    "task": "7.8",
+    "widget_id": "outstanding",
+    "widget_type": "stacked_bar",
+    "title": "Outstanding payment balances",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "branch_id": null
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

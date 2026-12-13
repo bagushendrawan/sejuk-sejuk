@@ -1,0 +1,37 @@
+{
+  "data": {
+    "x_key": "period",
+    "series": [
+      {
+        "key": "revenue",
+        "label": "Cash received",
+        "unit": "MYR"
+      }
+    ],
+    "points": [
+      {
+        "period": "2026-11",
+        "revenue": 1200.5
+      },
+      {
+        "period": "2026-12",
+        "revenue": 2100
+      }
+    ],
+    "granularity": "month",
+    "total": 3300.5
+  },
+  "meta": {
+    "task": "7.7",
+    "widget_id": "revenue",
+    "widget_type": "line",
+    "title": "Cash received",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "from": "2026-12-01",
+      "to_exclusive": "2027-01-01"
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}

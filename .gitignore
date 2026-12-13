@@ -1,0 +1,9 @@
+/frontend/node_modules/
+/credentials.txt
+/supabase-backend/node_modules/
+supabase-backend/.env
+supabase-backend/.env.*
+supabase-backend/!.env.example
+supabase-backend/supabase/.temp/
+supabase-backend/supabase/.branches/
+supabase-backend/.DS_Store

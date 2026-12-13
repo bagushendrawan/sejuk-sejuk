@@ -1,0 +1,18 @@
+project_id = "sejuk-sejuk-backend"
+
+# Hono middleware verifies custom app JWTs for protected routes.
+[functions.auth]
+verify_jwt = false
+[functions.order]
+verify_jwt = false
+[functions.report]
+verify_jwt = false
+[functions.review]
+verify_jwt = false
+[functions.admin]
+verify_jwt = false
+[functions.dashboard]
+verify_jwt = false
+
+[functions.ai]
+verify_jwt = false

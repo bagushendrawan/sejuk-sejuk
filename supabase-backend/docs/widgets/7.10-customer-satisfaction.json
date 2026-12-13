@@ -1,0 +1,53 @@
+{
+  "data": {
+    "bins": [
+      {
+        "score": 1,
+        "lower": 0.5,
+        "upper_exclusive": 1.5,
+        "count": 0
+      },
+      {
+        "score": 2,
+        "lower": 1.5,
+        "upper_exclusive": 2.5,
+        "count": 1
+      },
+      {
+        "score": 3,
+        "lower": 2.5,
+        "upper_exclusive": 3.5,
+        "count": 2
+      },
+      {
+        "score": 4,
+        "lower": 3.5,
+        "upper_exclusive": 4.5,
+        "count": 3
+      },
+      {
+        "score": 5,
+        "lower": 4.5,
+        "upper_exclusive": 5.5,
+        "count": 4
+      }
+    ],
+    "mean": 4.0,
+    "response_count": 10,
+    "x_unit": "score",
+    "y_unit": "count"
+  },
+  "meta": {
+    "task": "7.10",
+    "widget_id": "customer-satisfaction",
+    "widget_type": "histogram",
+    "title": "Customer rating distribution",
+    "timezone": "Asia/Kuala_Lumpur",
+    "example_only": true,
+    "filters": {
+      "from": "2026-12-01",
+      "to_exclusive": "2027-01-01"
+    },
+    "generated_at": "2026-12-12T07:00:00Z"
+  }
+}
